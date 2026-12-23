@@ -1,78 +1,39 @@
-# UnrealEngine Bridge
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/wordmark-dark.svg">
+    <img src="assets/readme/wordmark.svg" alt="UnrealEngine Bridge" width="480">
+  </picture>
+</p>
 
-[![Release](https://img.shields.io/github/v/release/JosephOIbrahim/UnrealEngine_Bridge?sort=semver)](https://github.com/JosephOIbrahim/UnrealEngine_Bridge/releases/latest)
-[![CI](https://github.com/JosephOIbrahim/UnrealEngine_Bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/JosephOIbrahim/UnrealEngine_Bridge/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Unreal Engine 5.8](https://img.shields.io/badge/Unreal%20Engine-5.8-0a0a14)](https://www.unrealengine.com/)
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+# Claude Code, inside your Unreal editor.
 
-**Claude Code, working inside your Unreal editor.** This bridge gives Claude the abilities Epic's own MCP doesn't ship: run real editor Python, see the viewport continuously, light scenes with one command, reason about space with surface normals, and stay honest about every result.
+UnrealEngine Bridge lets Claude see your viewport, light your scene, place objects on the ground and run editor Python.
 
-**58 MCP tools · 20 mounted by default · 635 tests** · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
+<br>
 
----
+<a href="#01-set-it-up"><img src="assets/readme/set-it-up.svg" alt="Set it up" height="64"></a>
 
-## The one-paragraph story
+<sub>v0.4.0 · Unreal Engine 5.8 · Python 3.11 or newer<br>Works beside Epic's own Unreal MCP.</sub>
 
-UE 5.8 ships Epic's official **Unreal MCP** — 830 tools once you enable `AllToolsets`. That's the commodity control plane: spawn, transform, materials, Blueprints, Sequencer. **So this bridge stopped competing and specialized.** We live-probed Epic's entire surface, wrote the verdict for every one of our tools into [EPIC_MCP_MATRIX.md](docs/EPIC_MCP_MATRIX.md), and flipped the default: you get our **differentiated core** out of the box, Epic handles the basics, and the 36 overlapping tools stay one env var away.
+<br>
 
----
+> [!WARNING]
+> **Claude can run Python in your editor.** Save your work first, and use this only on a computer you trust. Its local ports have no password, so never open them to a network. [Read the security notes](SECURITY.md).
 
-## How it works
+<br>
 
-Two MCP servers, one editor. Claude uses both.
+| Go to | When you want to |
+|:---|:---|
+| **[01 Set it up](#01-set-it-up)** | Connect Claude to Unreal |
+| **[02 What you can ask](#02-what-you-can-ask)** | See what you can ask for |
+| **[03 When you get stuck](#03-when-you-get-stuck)** | Fix something that isn't working |
+| **[04 Reference](#04-reference)** | Read the tool list, design and license |
 
-```mermaid
-graph LR
-    subgraph Claude Code
-        A[MCP Client]
-    end
+<img src="assets/readme/section-1.svg" alt="Section 1 of 4" width="100%" height="80">
 
-    subgraph B1["This bridge — Python"]
-        B[MCP Server<br/><i>FastMCP · stdio</i>]
-        B --> C[Tiered Registry<br/><i>core: 20 · full: 56</i>]
-        C --> D[Remote Control Bridge<br/><i>httpx · circuit breaker</i>]
-    end
+## 01 Set it up
 
-    subgraph Unreal Editor
-        E[Remote Control API<br/><i>localhost:30010</i>]
-        E --> F[Editor Runtime]
-        G[ViewportPerception<br/><i>localhost:30011</i>]
-        G --> F
-        H[Epic Unreal MCP<br/><i>localhost:8000 · UE 5.8</i>]
-        H --> F
-    end
-
-    A -- stdio --> B
-    A -. HTTP /mcp .-> H
-    D -- HTTP --> E
-    C -. viewport capture .-> G
-
-    style A fill:#5CFFDB,color:#05050D
-    style B fill:#5CFFDB,color:#05050D
-    style C fill:#5CFFDB,color:#05050D
-    style D fill:#12121F,color:#fff
-    style E fill:#FFCC33,color:#05050D
-    style F fill:#12121F,color:#fff
-    style G fill:#FFCC33,color:#05050D
-    style H fill:#FFCC33,color:#05050D
-```
-
-**Who does what:**
-
-| Job | Server |
-|---|---|
-| Spawn / transform / materials / Blueprints / Sequencer | **Epic's MCP** (UE 5.8, `AllToolsets`) |
-| Editor Python, console, lighting moods, cloner, perception, spatial reasoning | **This bridge** |
-| Works on UE 5.7 (no Epic MCP there) | **This bridge**, with `UE_MCP_PROFILE=full` |
-
----
-
-## Quick start
-
-**You need:** UE 5.7 or 5.8 · Python 3.11+ · the Remote Control API plugin enabled (ships with the engine).
-
-**1 — Install**
+**1. Install the bridge**
 
 ```bash
 git clone https://github.com/JosephOIbrahim/UnrealEngine_Bridge.git
@@ -80,255 +41,122 @@ cd UnrealEngine_Bridge
 pip install -e .
 ```
 
-**2 — Open the project**
+<br>
 
-Open `UnrealEngine_Bridge.uproject`. Check the Output Log for *"Remote Control Web Server started"* — that's `localhost:30010` up.
+**2. Open the project in Unreal**
 
-On **UE 5.8**, the `ModelContextProtocol` and `AllToolsets` plugins self-enable (they're staged `Optional` in the project). Start Epic's server from the console: `ModelContextProtocol.StartServer`.
+Open `UnrealEngine_Bridge.uproject`. In the Output Log, look for **Remote Control Web Server started**.
 
-**3 — Connect Claude Code**
+<br>
 
-The repo ships a ready [`.mcp.json`](.mcp.json) — open the repo folder in Claude Code and both servers are configured. For other projects, copy it and fix the path.
+**3. Start Epic's server**
 
-**4 — Try it**
+In Unreal's console, run:
 
-> *"Set golden hour and snap the crates to the terrain."*
+```text
+ModelContextProtocol.StartServer
+```
 
-Claude uses `ue_apply_mood_preset` and `ue_snap_to_ground` — two things no other UE MCP can do.
+<br>
 
-**Want the commodity tools from this bridge instead of Epic's?** Set the env var and restart the server:
+**4. Connect Claude**
+
+Open the same folder in Claude Code. The included [`.mcp.json`](.mcp.json) sets up both servers.
+
+<br>
+
+**5. Check it**
+
+Ask Claude:
+
+> Run ue_preflight and tell me if anything is blocked.
+
+<br>
+
+<details>
+<summary><strong>Use it in another project, or in Unreal 5.7</strong></summary>
+
+<br>
+
+**Another project:** copy [`.mcp.json`](.mcp.json) into that project, and turn on Unreal's Remote Control API plugin there. On 5.8, also copy the settings in [`DefaultRemoteControl.ini`](Config/DefaultRemoteControl.ini). Without them, Unreal refuses every call. For Epic's server, turn on the `ModelContextProtocol` and `AllToolsets` plugins as well. Then restart the editor.
+
+**Unreal 5.7:** Epic's server doesn't exist there. Set `UE_MCP_PROFILE` to `full` so the bridge handles the basics too:
 
 ```json
 "unreal": { "command": "python", "args": ["-m", "ue_mcp.mcp_server"], "env": { "UE_MCP_PROFILE": "full" } }
 ```
 
----
+The included project and plugins target 5.8.
 
-## What's mounted by default (the core 20)
+</details>
 
-These are the tools Epic's MCP does **not** have — verified against all 830 of theirs ([the matrix](docs/EPIC_MCP_MATRIX.md)).
+<img src="assets/readme/section-2.svg" alt="Section 2 of 4" width="100%" height="80">
 
-### 🐍 Editor Python & console (2)
-| Tool | What it does |
-|---|---|
-| `ue_execute_python` | **The escape hatch.** Run real Python in the editor with the full `unreal` API (AST-sandboxed). Epic's `execute_tool_script` can't even `import unreal`. |
-| `ue_console_command` | Run console commands with structured output parsing. No console exec exists anywhere in Epic's surface. |
+## 02 What you can ask
 
-### 👁 Perception (4)
-| Tool | What it does |
-|---|---|
-| `ue_viewport_percept` | One frame + camera, selection, and scene metadata in a single call |
-| `ue_viewport_watch` | Continuous capture at a set rate — Claude keeps watching |
-| `ue_viewport_diff` | Two-snapshot structural diff: what moved, appeared, disappeared |
-| `ue_viewport_config` | Resolution / format / rate for the capture pipeline |
+> Set golden hour and snap the crates to the terrain.
 
-### 🌅 Lighting & atmosphere (5)
-| Tool | What it does |
-|---|---|
-| `ue_apply_mood_preset` | One command = coordinated sun + fog + clouds + color grade |
-| `ue_blend_mood_presets` | Interpolate two moods (t 0→1) for in-between looks |
-| `ue_set_time_of_day` | Hour 0–24 → sun elevation, azimuth, color, intensity |
-| `ue_setup_sky_atmosphere` | Build or update the whole sky rig, idempotently |
-| `ue_list_mood_presets` | See the built-in cinematic presets |
+<br>
 
-### 📐 Spatial reasoning (4)
-| Tool | What it does |
-|---|---|
-| `ue_ground_trace` | Trace down at (x, y): hit point, **surface normal**, distance, actor. Epic's `trace_world` returns a bare distance. |
-| `ue_snap_to_ground` | Drop an actor onto the surface, optionally tilting to the slope |
-| `ue_spatial_query` | Nearest-N, AABB overlap, combined bounds, box contents |
-| `ue_get_actor_hierarchy` | The full recursive attachment tree in one call |
+| You want to | Who does it |
+|:---|:---|
+| **Light a scene by mood or time of day** | This bridge |
+| **Have Claude look at the viewport** | This bridge |
+| **Place objects on slopes and surfaces** | This bridge |
+| **Run Python or console commands** | This bridge |
+| **Edit a level as open X3D text** | This bridge |
+| **Spawn actors, edit Blueprints, use Sequencer** | Epic's server |
 
-### 🧩 Scene gaps Epic left open (3)
-| Tool | What it does |
-|---|---|
-| `ue_duplicate_actor` | Clone a level actor with an offset (no Epic equivalent) |
-| `ue_get_world_info` | Streaming levels, world settings, game mode |
-| `ue_create_cloner` | ClonerEffector procedural instancing, with read-back-verified configuration |
-
-### ❤️ Bridge health (2)
-| Tool | What it does |
-|---|---|
-| `ue_status` | Is the editor up? Is Remote Control reachable? |
-| `ue_health_check` | Version, uptime, circuit breaker, per-call metrics, active tool profile, **Epic MCP reachability** |
-
----
-
-## The commodity tier (36 tools, `UE_MCP_PROFILE=full`)
-
-Epic's MCP covers these — the matrix cites the exact equivalent for every row. They stay in the codebase, tested and honest, for UE 5.7 or as a fallback:
-
-| Module | Tools |
-|---|---|
-| Actors | spawn · delete · list · set_transform · get_bounds |
-| Scene | actor details · scene query · component details |
-| Blueprints | create · add component · set properties · CDO defaults · compile · list components · spawn |
-| Materials | create instance · set / get parameters · assign to slot |
-| Sequencer | create sequence · play/scrub · bind actor · keyframe |
-| Level | save · info · load |
-| Assets | find · create material · delete |
-| Mograph | Niagara system · PCG graph |
-| Properties | get / set any UObject property |
-| Editor | focus actor · select actors |
-| Spatial | measure (distance / extent) |
-
-**Experimental tier** (`UE_MCP_PROFILE=all`): `ue_undo` / `ue_redo` — honest not-implemented slots. The UE Python API has no scriptable editor-transaction route; these say so instead of pretending.
-
----
-
-## 🧊 UE ↔ X3D round-trip harness  *(new in v0.3.0)*
-
-**Hand Claude a level as open X3D it can read, edit, and validate — then write it back losslessly.** A thin, fully-tested slice: no live editor needed to prove an edit is safe.
-
-**The one invariant it defends:**
-
-```
-deserialize( serialize( level ) )  ==  level
-```
-
-Lossless round trip, plus malformed edits rejected **on paper** before any mutation. If both hold, the bridge is trustworthy — if either fails, nothing else matters.
-
-| Piece | Job |
-|---|---|
-| **Coordinate crux** | UE (Z-up, LH, cm) ↔ X3D (Y-up, RH, m) as one orthonormal basis `B` (det −1). `B⁻¹ = Bᵀ`, so the round trip is exact *by construction* — picking the right `B` is calibration, not correctness. |
-| **Closed grammar** | An X3D node set small enough to hand a model *whole* and validate against. UE specifics (mesh · mobility · folder · parent) ride in `Metadata*`. |
-| **Validate boundary** | Out-of-grammar nodes, dangling `USE`, NaN/∞, wrong arity, non-X3D root — all die here, before the editor is touched. |
-| **Apply seam** | Diffs two scenes into typed ops (spawn · transform · material · reparent) that emit `ue_execute_python`. |
-| **Preview** | The same X3D drops into a browser via X_ITE — free. |
-
-```python
-from x3d_bridge import Actor, serialize, deserialize, validate
-
-x3d = serialize([Actor(guid="Rock_01", mesh="/Game/Meshes/SM_Rock",
-                       t=(420.0, 0.0, 155.0))])
-ok, errors = validate(x3d)     # the paper boundary
-level = deserialize(x3d)       # lossless
-```
-
-**Status — honest, per the house rule:**
-
-- ✅ **55 tests** — round-trip · validation battery · apply-op sequence — all green
-- ✅ Basis `B` independently re-derived and confirmed three ways
-- ⏳ `B` is *analytic* — **not yet calibrated against a live glTF export** (round-trip is basis-agnostic, so this is fidelity-only, never correctness)
-- ⏳ A library today — **not yet exposed as MCP tools**
-
----
-
-## Why trust the results? Honesty as architecture
-
-This bridge's tools **cannot silently lie** — that's enforced, not promised:
-
-- **Exec-simulated codegen tests.** Every generated editor script is compiled and executed against a strict fake `unreal` module in CI. Phantom APIs raise. Dropped arguments fail a sentinel gate. Hard-coded success prints fail honesty contracts.
-- **Read-back verification.** Writes that UE can silently ignore (cloner layout names) are read back before being reported "applied".
-- **Honest statuses.** The viewport fallback reports `capture_status: timeout` instead of an empty image with `success: true`. Not-implemented tools say "not implemented".
-- **635 tests**, including scripted-failure contracts for every historical lying-tool bug.
+<br>
 
 ```mermaid
-graph TB
-    subgraph Python layer
-        MCP["MCP Server<br/><code>ue_mcp/mcp_server.py</code>"]
-        Reg["Tiered Registry<br/><i>core / full / all</i>"]
-        Tools["Tool Modules (14)<br/><code>ue_mcp/tools/</code>"]
-        Val["Validation & AST Sandbox<br/><code>_validation.py</code>"]
-        RC["Remote Control Bridge<br/><code>remote_control/</code>"]
-        Met["Metrics & Circuit Breaker"]
-    end
-
-    subgraph Test layer
-        Sim["Exec-Sim Harness<br/><i>strict fake unreal · honesty contracts</i>"]
-    end
-
-    subgraph Unreal Editor
-        RCAPI["Remote Control API<br/><i>REST · :30010</i>"]
-        VP["ViewportPerception plugin<br/><i>GPU readback · :30011</i>"]
-        EPIC["Epic Unreal MCP<br/><i>HTTP+SSE · :8000 · UE 5.8</i>"]
-    end
-
-    MCP --> Reg --> Tools
-    Tools --> Val
-    Tools --> RC --> Met
-    RC -- HTTP --> RCAPI
-    Tools -. capture .-> VP
-    Sim -. gates every generated script .-> Tools
-
-    style MCP fill:#5CFFDB,color:#05050D
-    style Reg fill:#5CFFDB,color:#05050D
-    style Tools fill:#5CFFDB,color:#05050D
-    style Sim fill:#12121F,color:#fff
-    style RCAPI fill:#FFCC33,color:#05050D
-    style VP fill:#FFCC33,color:#05050D
-    style EPIC fill:#FFCC33,color:#05050D
+flowchart TD
+    accTitle: How a request reaches Unreal
+    accDescr: You ask Claude Code. Claude picks a bridge tool. The bridge checks the request and sends it to Unreal. You see the result in the editor.
+    A["You ask<br/>Claude"] --> B["Bridge tool<br/>picked"]
+    B --> C["Request<br/>checked"]
+    C --> D["Unreal<br/>updated"]
+    D --> E["You see it<br/>in the editor"]
+    classDef default fill:#CFCFCF,stroke:#0A0A0A,stroke-width:1.5px,color:#0A0A0A
+    classDef software fill:#FF7759,stroke:#0A0A0A,stroke-width:2.5px,color:#0A0A0A
+    class B,C,D software
+    linkStyle default stroke:#808080,stroke-width:2px
 ```
 
-### Resilience
+<sub>Orange is Claude and the bridge. Gray is you.</sub>
 
-| Pattern | Detail |
-|---|---|
-| **Circuit breaker** | CLOSED → OPEN (5 failures) → HALF_OPEN (30s, 1 probe) → CLOSED |
-| **Connection pooling** | 10 max connections, 5 keepalive |
-| **Timeout** | 10s adaptive default |
-| **Atomic file I/O** | `tempfile` + `os.replace` (NTFS-safe) |
-| **Python sandbox** | AST validation blocking `os`, `subprocess`, `open`, `getattr`, dunders |
+<br>
 
-### Network surface & trust model
+**25 tools are on by default.** Another 36 overlap with Epic's and stay off until you ask for them.
 
-Everything is **localhost, single trusted operator**: Remote Control (`:30010`), ViewportPerception (`:30011`, **off by default**), and — on 5.8 — Epic's MCP (`:8000`, no auth, serial on the game thread; Epic's EULA §6(e) governs what your LLM provider may do with transmitted data). Don't expose any of them to untrusted networks.
+**[See every tool](docs/guide.md#whats-mounted-by-default-the-core-25)**
 
-Full trust model and hardening guidance: **[SECURITY.md](SECURITY.md)**.
+<img src="assets/readme/section-3.svg" alt="Section 3 of 4" width="100%" height="80">
 
----
+## 03 When you get stuck
 
-## Project structure
+| What you see | Try this first |
+|:---|:---|
+| **Claude says it's connected, but tools fail** | Ask Claude to run `ue_preflight`. It names the cause and the fix |
+| **"Not allowed by remote control settings"** | Set `bAllowAnyRemoteFunctionCall=True` in `Config/DefaultRemoteControl.ini`, then restart the editor |
+| **Can't reach Unreal** | Check that the Remote Control API plugin is on and the editor is open |
+| **No spawn or Blueprint tools** | Start Epic's server, or set `UE_MCP_PROFILE` to `full` |
 
-```
-UnrealEngine_Bridge/
-├── ue_mcp/                        # MCP server package
-│   ├── mcp_server.py              # FastMCP entry point (stdio) + health tools
-│   ├── metrics.py                 # Telemetry + observability
-│   ├── ue_logging.py              # Structured JSON logging
-│   └── tools/                     # 14 modules · 56 tools · tiered registry in __init__.py
-├── remote_control/                # UE5 HTTP bridge (circuit breaker, codegen, polling)
-├── x3d_bridge/                    # UE↔X3D round-trip harness (coords · grammar · validate · apply)
-├── usd_bridge/                    # USD file I/O package (parked, out of the ship path)
-├── Plugins/
-│   ├── UEBridge/                  # Editor panel, file watcher (C++)
-│   └── ViewportPerception/        # GPU readback + HTTP endpoint (C++)
-├── docs/
-│   ├── EPIC_MCP_MATRIX.md         # Retirement contract-of-record (probe-grounded)
-│   └── epic_mcp/                  # Raw probe captures of Epic's 830-tool surface
-├── scripts/probe_epic_mcp.py      # Re-probe Epic's surface per engine version
-├── tests/                         # 635 tests, incl. tests/exec_sim/ + tier gates
-├── smoke_live.py                  # Live-editor smoke harness (on-demand)
-└── .mcp.json                      # Two-server config: this bridge + Epic's MCP
-```
+**[Report a bug](https://github.com/JosephOIbrahim/UnrealEngine_Bridge/issues)**
 
----
+<img src="assets/readme/section-4.svg" alt="Section 4 of 4" width="100%" height="80">
 
-## Development
+## 04 Reference
 
-**Run the tests**
+| Page | What it holds |
+|:---|:---|
+| **[Full guide](docs/guide.md)** | Every tool, the design, X3D details and how to add a tool |
+| **[Compared with Epic's tools](docs/EPIC_MCP_MATRIX.md)** | Tool by tool, who does what |
+| **[Security](SECURITY.md)** | What is exposed, and how to report a problem |
+| **[Changelog](CHANGELOG.md)** | What changed in each version |
 
-```bash
-pip install -e ".[dev]"
-python -m pytest -q                # 635 tests
-```
+<br>
 
-**Lint**
+### License
 
-```bash
-ruff check ue_mcp/ remote_control/ tests/
-```
-
-**Add a tool** (each step is checked by CI)
-
-1. Create `ue_mcp/tools/your_module.py` with a `register(server, ue)` function
-2. Decorate tools with `@server.tool(...)`; validate inputs via `_validation.py`
-3. Wire the module into `ue_mcp/tools/__init__.py` — **and classify the tool in `TIERS`** (an unclassified tool fails CI)
-4. Add a sentinel entry in `tests/exec_sim/registry.py` (a missing entry fails CI)
-5. Add tests
-
----
-
-## License
-
-Released under the [MIT License](LICENSE) — Copyright (c) 2026 Joseph Ibrahim.
+[MIT](LICENSE). © 2026 Joseph Ibrahim.
