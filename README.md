@@ -78,7 +78,7 @@ Ask Claude:
 
 <br>
 
-**Another project:** copy [`.mcp.json`](.mcp.json) into that project, and turn on Unreal's Remote Control API plugin there. On 5.8, also copy the settings in [`DefaultRemoteControl.ini`](Config/DefaultRemoteControl.ini). Without them, Unreal refuses every call.
+**Another project:** copy [`.mcp.json`](.mcp.json) into that project, and turn on Unreal's Remote Control API plugin there. On 5.8, also copy the settings in [`DefaultRemoteControl.ini`](Config/DefaultRemoteControl.ini). Without them, Unreal refuses every call. For Epic's server, turn on the `ModelContextProtocol` and `AllToolsets` plugins as well. Then restart the editor.
 
 **Unreal 5.7:** Epic's server doesn't exist there. Set `UE_MCP_PROFILE` to `full` so the bridge handles the basics too:
 
@@ -138,7 +138,7 @@ flowchart TD
 | What you see | Try this first |
 |:---|:---|
 | **Claude says it's connected, but tools fail** | Ask Claude to run `ue_preflight`. It names the cause and the fix |
-| **"Not allowed by remote control settings"** | Set `bAllowAnyRemoteFunctionCall=True` in `Config/DefaultRemoteControl.ini` |
+| **"Not allowed by remote control settings"** | Set `bAllowAnyRemoteFunctionCall=True` in `Config/DefaultRemoteControl.ini`, then restart the editor |
 | **Can't reach Unreal** | Check that the Remote Control API plugin is on and the editor is open |
 | **No spawn or Blueprint tools** | Start Epic's server, or set `UE_MCP_PROFILE` to `full` |
 
