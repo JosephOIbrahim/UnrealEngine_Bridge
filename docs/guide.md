@@ -190,7 +190,7 @@ Epic's MCP covers these — the matrix cites the exact equivalent for every row.
 
 ## 🧊 UE ↔ X3D round-trip harness  *(new in v0.3.0)*
 
-**Hand Claude a level as open X3D it can read, edit, and validate — then write it back losslessly.** A thin, fully-tested slice: no live editor needed to prove an edit is safe.
+**Hand Claude a level as open X3D it can read, edit, and validate — then turn it back into a scene without loss.** That round trip happens on the document. The live tool, `ue_x3d_apply`, writes actor transforms only. A thin, fully-tested slice: no live editor needed to prove an edit is safe.
 
 **The one invariant it defends:**
 
